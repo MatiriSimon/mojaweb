@@ -86,7 +86,7 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
             </div>
 
             <button type="submit" className="w-full rounded-xl border border-black px-4 py-3 text-sm font-medium text-black transition hover:bg-gray-100">
-              Pay securely with Paystack
+              Pay securely with Paystack for CARD-Visa/Mastercard and Airtel Money
             </button>
           </form>
         </div>
