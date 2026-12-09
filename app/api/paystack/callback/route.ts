@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { verifyPaystackTransaction } from "@/lib/paystack/paystack";
-import { sendDonationNotification } from "@/lib/email/donation-notification";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? process.env.APP_URL ?? "http://localhost:3000";
 
@@ -26,27 +25,18 @@ export async function GET(request: Request) {
     }
 
     const supabase = await createClient();
-    const { data: completedDonations, error } = await supabase
+    const { error } = await supabase
       .from("donations")
       .update({
         payment_status: "completed",
         gateway_transaction_id: transaction.reference,
       })
       .eq("gateway_transaction_id", reference)
-      .eq("payment_status", "pending")
-      .select("id, emails, amount, currency, donor_name, campaign_title");
+      .eq("payment_status", "pending");
 
     if (error) {
       console.error("Paystack callback database update failed:", error);
       return NextResponse.redirect(`${APP_URL}/?paystack_error=database_update_failed`);
-    }
-
-    for (const donation of completedDonations ?? []) {
-      try {
-        await sendDonationNotification(donation);
-      } catch (notificationError) {
-        console.error("Paystack donation email notification failed:", notificationError);
-      }
     }
 
     if (campaignId) {

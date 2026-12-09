@@ -80,7 +80,6 @@ export async function POST(request: Request) {
         campaign_id: campaignId,
         donor_id: donorId,
         donor_name: standardName,
-        emails: [email],
         campaign_title: campaign.title,
         amount,
         currency: "KES",

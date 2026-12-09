@@ -42,11 +42,6 @@ export default async function DonatePage({ params, searchParams }: DonatePagePro
             </div>
 
             <div className="rounded-2xl bg-gray-50 p-4">
-              <label className="mb-1 block text-sm font-medium text-gray-700">Email address (optional)</label>
-              <input name="email" type="email" className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-black" placeholder="you@example.com" />
-            </div>
-
-            <div className="rounded-2xl bg-gray-50 p-4">
               <label className="mb-1 block text-sm font-medium text-gray-700">Your name (optional)</label>
               <input name="donorName" className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-black" placeholder="Jane Doe" />
             </div>
