@@ -85,6 +85,7 @@ export async function POST(request: Request) {
         currency: "KES",
         gateway: "paystack",
         payment_status: "pending",
+        email,
         message: message || null,
         gateway_transaction_id: reference,
       })

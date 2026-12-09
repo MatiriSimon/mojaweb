@@ -36,6 +36,7 @@ export async function POST(request: Request) {
 
     const amount = Number(body.amount ?? 0);
     const phone = String(body.phone ?? "").trim();
+    const email = String(body.email ?? "").trim().toLowerCase();
     const donorName = String(body.donorName ?? body.donor_name ?? "").trim();
     const message = String(body.message ?? "").trim();
 
@@ -44,6 +45,12 @@ export async function POST(request: Request) {
     if (!campaignId || !amount || amount <= 0 || !normalizedPhone) {
       return redirectToDonation(campaignId || "", {
         error: "Campaign ID, amount and phone number are required.",
+      });
+    }
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return redirectToDonation(campaignId, {
+        error: "Enter a valid email address or leave it blank.",
       });
     }
 
@@ -127,6 +134,8 @@ export async function POST(request: Request) {
         currency: "KES",
         gateway: "mpesa",
         payment_status: "pending",
+        phone_number: normalizedPhone,
+        email: email || null,
         message: message || null,
         checkout_request_id: null,
         mpesa_receipt: null,
