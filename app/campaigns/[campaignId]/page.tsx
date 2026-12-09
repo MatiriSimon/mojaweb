@@ -1,9 +1,18 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ProgressBar from "@/components/proggress-bar";
 
-export default async function CampaignDetailsPage({ params }: { params: Promise<{ campaignId: string }> }) {
-  const { campaignId } = await params;
+const DONATIONS_PER_PAGE = 5;
+
+export default async function CampaignDetailsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ campaignId: string }>;
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
+  const [{ campaignId }, query] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
 
   const { data: campaign, error } = await supabase
@@ -36,18 +45,29 @@ export default async function CampaignDetailsPage({ params }: { params: Promise<
     );
   }
 
+  const { data: donationStatsData, error: donationStatsError } = await supabase
+    .rpc("get_campaign_donation_stats", { p_campaign_id: campaignId });
+  const donationStats = donationStatsData?.[0];
+  const donationCount = Number(donationStats?.donation_count ?? 0);
+  const pageCount = Math.max(1, Math.ceil(donationCount / DONATIONS_PER_PAGE));
+  const requestedPage = typeof query.page === "string" ? Number(query.page) : 1;
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+
+  if (page > pageCount) {
+    redirect(pageCount === 1 ? `/campaigns/${campaignId}` : `/campaigns/${campaignId}?page=${pageCount}`);
+  }
+
   const { data: donations, error: donationsError } = await supabase
     .from("donations")
     .select("id, donor_name, amount, currency, created_at")
     .eq("campaign_id", campaignId)
     .eq("payment_status", "completed")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range((page - 1) * DONATIONS_PER_PAGE, page * DONATIONS_PER_PAGE - 1);
 
   const completedDonations = donations ?? [];
-  const raised = completedDonations.reduce(
-    (total, donation) => total + Number(donation.amount ?? 0),
-    0,
-  );
+  const raised = Number(donationStats?.total_amount ?? 0);
   const goal = Number(campaign.goal_amount ?? 1);
 
   return (
@@ -73,12 +93,20 @@ export default async function CampaignDetailsPage({ params }: { params: Promise<
 
         <aside className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
           <p className="text-sm text-gray-500">Total donated</p>
-          <h2 className="mt-2 text-3xl font-bold text-gray-900">KES {raised.toLocaleString()}</h2>
+          <h2 className="mt-2 text-3xl font-bold text-gray-900">
+            {donationStatsError ? "Unavailable" : `KES ${raised.toLocaleString()}`}
+          </h2>
           <p className="text-sm text-gray-500">Goal: KES {goal.toLocaleString()}</p>
 
-          <div className="mt-5 rounded-2xl bg-gray-50 p-4">
-            <ProgressBar current={raised} goal={goal} />
-          </div>
+          {donationStatsError ? (
+            <p className="mt-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700">
+              We could not load donation totals.
+            </p>
+          ) : (
+            <div className="mt-5 rounded-2xl bg-gray-50 p-4">
+              <ProgressBar current={raised} goal={goal} />
+            </div>
+          )}
 
           <div className="mt-6 rounded-2xl bg-black p-5 text-white">
             <p className="text-sm text-gray-200">Support this campaign</p>
@@ -104,15 +132,17 @@ export default async function CampaignDetailsPage({ params }: { params: Promise<
               <h2 className="mt-2 text-2xl font-bold">Donation list</h2>
             </div>
             <p className="rounded-full bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-700">
-              {completedDonations.length} {completedDonations.length === 1 ? "donation" : "donations"}
+              {donationStatsError
+                ? "Count unavailable"
+                : `${donationCount} ${donationCount === 1 ? "donation" : "donations"}`}
             </p>
           </div>
 
-          {donationsError ? (
+          {donationsError || donationStatsError ? (
             <p className="mt-6 rounded-2xl bg-red-50 p-4 text-sm text-red-700">
               We could not load the donation list.
             </p>
-          ) : completedDonations.length === 0 ? (
+          ) : donationCount === 0 ? (
             <div className="mt-6 rounded-2xl border border-dashed border-gray-300 p-8 text-center">
               <p className="font-medium text-gray-700">No completed donations yet</p>
               <p className="mt-1 text-sm text-gray-500">Be the first person to support this campaign.</p>
@@ -144,6 +174,28 @@ export default async function CampaignDetailsPage({ params }: { params: Promise<
               })}
             </ul>
           )}
+
+          {!donationsError && !donationStatsError && donationCount > 0 ? (
+            <nav aria-label="Donation list pages" className="mt-6 flex items-center justify-between border-t border-gray-100 pt-4">
+              {page > 1 ? (
+                <Link
+                  href={page === 2 ? `/campaigns/${campaignId}` : `/campaigns/${campaignId}?page=${page - 1}`}
+                  className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  Previous
+                </Link>
+              ) : <span />}
+              <p className="text-sm text-gray-500">Page {page} of {pageCount}</p>
+              {page < pageCount ? (
+                <Link
+                  href={`/campaigns/${campaignId}?page=${page + 1}`}
+                  className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  Next
+                </Link>
+              ) : <span />}
+            </nav>
+          ) : null}
         </div>
       </section>
     </main>
