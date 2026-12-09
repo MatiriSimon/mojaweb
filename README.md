@@ -1,5 +1,12 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Successful donation emails
+
+Successful M-Pesa and Paystack payments send a receipt to each valid address in
+the donation's `emails` column. Donations without an email address are skipped.
+Configure `RESEND_API_KEY` and `RESEND_FROM_EMAIL` with your Resend credentials
+and verified sender address to enable delivery.
+
 ## Getting Started
 
 First, run the development server:

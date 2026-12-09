@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { createClient } from "@/lib/supabase/server";
+import { sendDonationNotification } from "@/lib/email/donation-notification";
 
 export async function POST(request: Request) {
   const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -43,15 +44,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Amount or currency mismatch" }, { status: 400 });
   }
 
-  const { error } = await supabase
+  const { data: completedDonations, error } = await supabase
     .from("donations")
     .update({ payment_status: "completed", gateway_transaction_id: reference })
     .eq("gateway_transaction_id", reference)
-    .eq("payment_status", "pending");
+    .eq("payment_status", "pending")
+    .select("id, emails, amount, currency, donor_name, campaign_title");
 
   if (error) {
     console.error("Paystack webhook database update failed:", error);
     return NextResponse.json({ error: "Database update failed" }, { status: 500 });
+  }
+
+  for (const donation of completedDonations ?? []) {
+    try {
+      await sendDonationNotification(donation);
+    } catch (notificationError) {
+      console.error("Paystack donation email notification failed:", notificationError);
+    }
   }
 
   return NextResponse.json({ received: true });

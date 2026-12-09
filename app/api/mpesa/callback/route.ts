@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { sendDonationNotification } from "@/lib/email/donation-notification";
 
 
 // Define the shape of Safaricom's metadata item array elements
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
         })
         .eq("checkout_request_id", checkoutRequestId)
         .eq("payment_status", "pending")
-        .select("id"); // Add .select() to get proper count
+        .select("id, emails, amount, currency, donor_name, campaign_title");
 
       console.log("donations Supabase update result:", {
         checkoutRequestId,
@@ -104,6 +105,14 @@ export async function POST(request: Request) {
 
       if (error) {
         console.error("Supabase update error:", error);
+      } else if (paymentStatus === "completed" && data?.length) {
+        for (const donation of data) {
+          try {
+            await sendDonationNotification(donation);
+          } catch (notificationError) {
+            console.error("M-Pesa donation email notification failed:", notificationError);
+          }
+        }
       }
     }
 
