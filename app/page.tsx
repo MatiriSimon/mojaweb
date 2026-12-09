@@ -1,4 +1,5 @@
 // Public Landing Page (no auth required)
+import Link from "next/link";
 import CampaignsCard from "@/components/campaigns-card";
 import { createClient } from "@/lib/supabase/server";
 
@@ -72,10 +73,32 @@ export default async function LandingPage() {
             <p className="text-sm uppercase tracking-[0.35em] text-gray-400">Popular campaigns</p>
             <h2 className="mt-2 text-2xl font-semibold text-white">Support causes that are already gaining momentum</h2>
           </div>
-          <a href="/dashboard" className="text-sm text-gray-300 hover:text-white">
-            Create your own fundraiser →
-          </a>
+          <div className="flex flex-wrap gap-4">
+            <Link href="/campaigns" className="text-sm text-gray-300 hover:text-white">
+              See more campaigns →
+            </Link>
+            <Link href="/dashboard" className="text-sm text-gray-300 hover:text-white">
+              Create your own fundraiser →
+            </Link>
+          </div>
         </div>
+
+        <form action="/campaigns" className="mb-8 flex flex-col gap-3 sm:flex-row">
+          <label htmlFor="campaign-search" className="sr-only">Search campaigns by title</label>
+          <input
+            id="campaign-search"
+            name="q"
+            type="search"
+            placeholder="Search campaigns by title"
+            className="min-w-0 flex-1 rounded-xl border border-gray-700 bg-gray-900/70 px-4 py-3 text-white placeholder:text-gray-400 focus:border-brand-secondary focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="rounded-xl bg-brand-secondary px-5 py-3 text-sm font-medium text-black hover:opacity-90"
+          >
+            Search campaigns
+          </button>
+        </form>
 
         {popularCampaigns.length ? (
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
