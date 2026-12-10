@@ -61,6 +61,7 @@ export async function POST(request: Request) {
 
     let donorId: string | null = null;
     const standardName = donorName || user?.email?.split("@")[0] || "Anonymous Guest";
+    const donorEmail = email || user?.email || null;
 
     if (user) {
       const { data: existingDonor } = await supabase
@@ -135,7 +136,7 @@ export async function POST(request: Request) {
         gateway: "mpesa",
         payment_status: "pending",
         phone_number: normalizedPhone,
-        email: email || null,
+        email: donorEmail,
         message: message || null,
         checkout_request_id: null,
         mpesa_receipt: null,

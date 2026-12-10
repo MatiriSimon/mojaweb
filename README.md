@@ -20,6 +20,10 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Donation confirmation emails
+
+Successful M-Pesa and Paystack donations send a confirmation email through Resend. Configure `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in the deployment environment; use a sender address verified in Resend for `RESEND_FROM_EMAIL` (for example, `MojaWeb <donations@example.com>`). M-Pesa donations without a provided or signed-in account email cannot receive a notification.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { sendDonationConfirmation } from "@/lib/email/send-donation-confirmation";
 
 
 // Define the shape of Safaricom's metadata item array elements
@@ -81,8 +82,8 @@ export async function POST(request: Request) {
   }
   */
 
-     if (checkoutRequestId) {
-      const { data, error, count } = await supabase
+    if (checkoutRequestId) {
+      const { data, error } = await supabase
         .from("donations")
         .update({ 
           payment_status: paymentStatus,
@@ -91,19 +92,42 @@ export async function POST(request: Request) {
         })
         .eq("checkout_request_id", checkoutRequestId)
         .eq("payment_status", "pending")
-        .select("id"); // Add .select() to get proper count
+        .select("id, donor_name, campaign_title, amount, currency, email, gateway_transaction_id");
 
       console.log("donations Supabase update result:", {
         checkoutRequestId,
         paymentStatus,
         mpesaReceiptNumber,
         error,
-        rowsUpdated: count,
-        data
+        rowsUpdated: data?.length ?? 0,
+        donationIds: data?.map((donation) => donation.id) ?? [],
       });
 
       if (error) {
         console.error("Supabase update error:", error);
+      }
+
+      if (paymentStatus === "completed" && data?.length) {
+        const donation = data[0];
+        if (donation.email) {
+          try {
+            await sendDonationConfirmation({
+              email: donation.email,
+              donorName: donation.donor_name,
+              campaignTitle: donation.campaign_title,
+              amount: Number(donation.amount),
+              currency: donation.currency,
+              gateway: "M-Pesa",
+              reference: donation.gateway_transaction_id,
+            });
+          } catch (emailError) {
+            console.error("M-Pesa donation confirmation email failed:", emailError);
+          }
+        } else {
+          console.info("M-Pesa donation completed without a donor email address:", {
+            donationId: donation.id,
+          });
+        }
       }
     }
 

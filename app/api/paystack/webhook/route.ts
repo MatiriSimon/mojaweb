@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { createClient } from "@/lib/supabase/server";
+import { sendDonationConfirmation } from "@/lib/email/send-donation-confirmation";
 
 export async function POST(request: Request) {
   const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -70,7 +71,7 @@ export async function POST(request: Request) {
     .update({ payment_status: "completed", gateway_transaction_id: reference })
     .eq("gateway_transaction_id", reference)
     .eq("payment_status", "pending")
-    .select("id");
+    .select("id, donor_name, campaign_title, amount, currency, email, gateway_transaction_id");
 
   if (error) {
     console.error("Paystack webhook database update failed:", error);
@@ -84,6 +85,26 @@ export async function POST(request: Request) {
       reference,
       donationId: updatedDonations[0].id,
     });
+    const donation = updatedDonations[0];
+    if (donation.email) {
+      try {
+        await sendDonationConfirmation({
+          email: donation.email,
+          donorName: donation.donor_name,
+          campaignTitle: donation.campaign_title,
+          amount: Number(donation.amount),
+          currency: donation.currency,
+          gateway: "Paystack",
+          reference: donation.gateway_transaction_id,
+        });
+      } catch (emailError) {
+        console.error("Paystack donation confirmation email failed:", emailError);
+      }
+    } else {
+      console.info("Paystack donation completed without a donor email address:", {
+        donationId: donation.id,
+      });
+    }
   }
 
   return NextResponse.json({ received: true });
